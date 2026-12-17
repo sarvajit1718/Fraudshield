@@ -1,0 +1,18 @@
+
+# Dataset files - don't upload large datasets
+data/raw/*.csv
+data/raw/*.xlsx
+
+# Python cache files
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Environment and secrets
+.env
+.env.*
+
+# Virtual environments
+venv/
+.venv/
