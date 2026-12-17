@@ -1,0 +1,26 @@
+{
+    "model_name": "Random Forest",
+    "threshold": 0.8973080733152606,
+    "features": [
+        "step",
+        "type",
+        "amount",
+        "oldbalanceOrg",
+        "oldbalanceDest"
+    ],
+    "numerical_features": [
+        "step",
+        "amount",
+        "oldbalanceOrg",
+        "oldbalanceDest"
+    ],
+    "categorical_features": [
+        "type"
+    ],
+    "validation_average_precision": 0.7373483240636745,
+    "validation_roc_auc": 0.9981737888306942,
+    "validation_precision": 0.815845824411135,
+    "validation_recall": 0.675531914893617,
+    "validation_f1": 0.7390882638215325,
+    "random_state": 42
+}

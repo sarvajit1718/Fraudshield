@@ -2,7 +2,7 @@
 # Dataset files - don't upload large datasets
 data/raw/*.csv
 data/raw/*.xlsx
-
+data/processed/*.csv
 # Python cache files
 __pycache__/
 *.py[cod]
