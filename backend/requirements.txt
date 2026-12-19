@@ -1,0 +1,11 @@
+
+fastapi
+uvicorn[standard]
+scikit-learn
+pandas
+numpy
+joblib
+shap
+networkx
+pyvis
+python-multipart

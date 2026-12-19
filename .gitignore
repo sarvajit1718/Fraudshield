@@ -1,8 +1,10 @@
-
 # Dataset files - don't upload large datasets
-data/raw/*.csv
-data/raw/*.xlsx
+data/raw/
 data/processed/*.csv
+data/processed/*.db
+data/processed/*.sqlite
+data/processed/*.sqlite3
+
 # Python cache files
 __pycache__/
 *.py[cod]
@@ -12,7 +14,15 @@ __pycache__/
 # Environment and secrets
 .env
 .env.*
+!.env.example
 
 # Virtual environments
 venv/
 .venv/
+env/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

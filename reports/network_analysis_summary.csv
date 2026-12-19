@@ -1,0 +1,11 @@
+Metric,Value
+total_accounts,1261.0
+total_transactions,1111.0
+fraud_transactions,152.0
+legitimate_transactions,959.0
+graph_density,0.0013984869654972748
+average_degree,1.7620935765265662
+maximum_degree,51.0
+median_degree,1.0
+connected_components,150.0
+largest_component,52.0

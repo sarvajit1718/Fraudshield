@@ -1,0 +1,18 @@
+{
+    "features": [
+        "step",
+        "amount",
+        "oldbalanceOrg",
+        "oldbalanceDest",
+        "mad_score",
+        "amount_mad_flag",
+        "receiver_in_degree"
+    ],
+    "threshold": 0.08916033146246971,
+    "contamination": 0.01,
+    "n_estimators": 200,
+    "max_samples": 256,
+    "validation_average_precision": 0.007085322672114536,
+    "validation_roc_auc": 0.6743589585884197,
+    "validation_f1": 0.04167580609761165
+}
