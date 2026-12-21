@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import joblib
+import numpy as np
 import pandas as pd
 
 
@@ -22,98 +23,101 @@ with open(METADATA_PATH, "r") as file:
 
 THRESHOLD = float(metadata["threshold"])
 FEATURES = metadata["features"]
+NUMERIC_FEATURES = ("step", "amount", "oldbalanceOrg", "oldbalanceDest")
+ALLOWED_TYPES = {"CASH_IN", "CASH_OUT", "DEBIT", "PAYMENT", "TRANSFER"}
 
 
-def predict_transaction(transaction: dict) -> dict:
-    # Arrange inputs in the exact training feature order
-    input_df = pd.DataFrame([transaction])[FEATURES]
-
-    # Apply the same preprocessing used during training
-    processed_data = preprocessor.transform(input_df)
-
-    # Get probability of fraud (class 1)
-    fraud_probability = float(
-        model.predict_proba(processed_data)[0][1]
-    )
-
-    prediction = (
-        "FRAUD"
-        if fraud_probability >= THRESHOLD
-        else "LEGITIMATE"
-    )
-
-    return {
-        "fraud_probability": fraud_probability,
-        "prediction": prediction,
-        "threshold": THRESHOLD
-    }
-
-def predict_batch(transactions: pd.DataFrame) -> pd.DataFrame:
-    """Validate and predict fraud for a batch of transactions."""
-
+def _validate_and_normalize(transactions: pd.DataFrame) -> pd.DataFrame:
     if not isinstance(transactions, pd.DataFrame):
         raise ValueError("Input must be a Pandas DataFrame.")
-
     if transactions.empty:
-        raise ValueError("The uploaded CSV contains no transactions.")
-
+        raise ValueError("The input contains no transactions.")
     if transactions.columns.duplicated().any():
-        raise ValueError("CSV contains duplicate column names.")
+        raise ValueError("Input contains duplicate column names.")
 
     missing = [feature for feature in FEATURES if feature not in transactions.columns]
     if missing:
         raise ValueError(f"Missing required columns: {missing}")
 
     data = transactions.copy().reset_index(drop=True)
-
-    # Validate and normalize transaction type
-    data["type"] = data["type"].astype("string").str.strip().str.upper()
-
-    allowed_types = {"CASH_IN", "CASH_OUT", "DEBIT", "PAYMENT", "TRANSFER"}
-    invalid_types = sorted(set(data["type"].dropna()) - allowed_types)
-
-    if data["type"].isna().any() or invalid_types:
+    normalized_types = data["type"].map(
+        lambda value: value.strip().upper() if isinstance(value, str) else None
+    )
+    invalid_types = sorted(
+        value for value in normalized_types.dropna().unique()
+        if value not in ALLOWED_TYPES
+    )
+    if normalized_types.isna().any() or invalid_types:
         raise ValueError(
             f"Invalid transaction types: {invalid_types}. "
-            f"Allowed values: {sorted(allowed_types)}"
+            f"Allowed values: {sorted(ALLOWED_TYPES)}"
         )
+    data["type"] = normalized_types
 
-    # Validate numerical model features
-    numeric_features = ["step", "amount", "oldbalanceOrg", "oldbalanceDest"]
-
-    for feature in numeric_features:
+    for feature in NUMERIC_FEATURES:
         data[feature] = pd.to_numeric(data[feature], errors="coerce")
+        try:
+            values = data[feature].to_numpy(dtype=np.float64, na_value=np.nan)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(
+                f"Column '{feature}' contains invalid numeric values."
+            ) from exc
 
-        if data[feature].isna().any():
-            raise ValueError(f"Column '{feature}' contains missing or non-numeric values.")
-
-        if not data[feature].map(
-            lambda value: float("-inf") < value < float("inf")
-        ).all():
+        if np.isnan(values).any():
+            raise ValueError(
+                f"Column '{feature}' contains missing or non-numeric values."
+            )
+        if not np.isfinite(values).all():
             raise ValueError(f"Column '{feature}' contains infinite values.")
-
-        if (data[feature] < 0).any():
+        if (values < 0).any():
             raise ValueError(f"Column '{feature}' cannot contain negative values.")
 
     if (data["step"] < 1).any() or (data["step"] % 1 != 0).any():
         raise ValueError("'step' must contain positive whole numbers.")
 
-    # Use the exact training feature order and saved preprocessor
-    model_input = data[FEATURES]
-    processed_data = preprocessor.transform(model_input)
+    return data
 
-    # Locate the probability corresponding to fraud class 1
-    fraud_class_index = list(model.classes_).index(1)
-    probabilities = model.predict_proba(processed_data)[:, fraud_class_index]
 
-    predictions = [
-        "FRAUD" if probability >= THRESHOLD else "LEGITIMATE"
-        for probability in probabilities
-    ]
+def _predict_fraud_probabilities(model_input: pd.DataFrame) -> np.ndarray:
+    classes = list(model.classes_)
+    fraud_class_indices = [index for index, label in enumerate(classes) if label == 1]
+    if len(fraud_class_indices) != 1:
+        raise ValueError("The model classes must contain fraud class 1 exactly once.")
+
+    processed_data = preprocessor.transform(model_input[FEATURES])
+    probabilities = np.asarray(model.predict_proba(processed_data))
+    if probabilities.ndim != 2 or probabilities.shape[1] != len(classes):
+        raise ValueError("Model probability output does not match its class labels.")
+    return probabilities[:, fraud_class_indices[0]]
+
+
+def _result(probability: float) -> dict:
+    return {
+        "fraud_probability": probability,
+        "prediction": "FRAUD" if probability >= THRESHOLD else "LEGITIMATE",
+        "threshold": THRESHOLD,
+    }
+
+
+def predict_transaction(transaction: dict) -> dict:
+    """Validate and predict one transaction using the saved model artifacts."""
+    if not isinstance(transaction, dict):
+        raise ValueError("Input must be a transaction mapping.")
+
+    data = _validate_and_normalize(pd.DataFrame([transaction]))
+    probability = float(_predict_fraud_probabilities(data)[0])
+    return _result(probability)
+
+
+def predict_batch(transactions: pd.DataFrame) -> pd.DataFrame:
+    """Validate and predict a batch while preserving non-model CSV columns."""
+    data = _validate_and_normalize(transactions)
+    probabilities = _predict_fraud_probabilities(data)
 
     data.insert(0, "row_number", range(1, len(data) + 1))
     data["fraud_probability"] = probabilities
-    data["prediction"] = predictions
+    data["prediction"] = [
+        _result(float(probability))["prediction"] for probability in probabilities
+    ]
     data["threshold"] = THRESHOLD
-
     return data
