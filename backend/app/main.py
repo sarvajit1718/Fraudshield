@@ -1,6 +1,7 @@
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from backend.app.api.scans import router as scans_router
 
 from backend.app.schemas.transaction import (
     TransactionInput,
@@ -23,6 +24,8 @@ app = FastAPI(
     description="AI-Based Financial Fraud Detection System",
     version="1.0.0"
 )
+
+app.include_router(scans_router)
 
 
 # CORS configuration

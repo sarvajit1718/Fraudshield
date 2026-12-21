@@ -2,6 +2,8 @@
 from pathlib import Path
 import sqlite3
 
+import networkx as nx
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 DB_PATH = (
@@ -22,10 +24,8 @@ def get_account_network(
         raise FileNotFoundError("Network database not found")
 
     with sqlite3.connect(DB_PATH) as connection:
-
         connection.row_factory = sqlite3.Row
 
-        # Calculate complete account statistics
         stats = connection.execute("""
             SELECT
                 COUNT(*) AS total_transactions,
@@ -35,34 +35,30 @@ def get_account_network(
                     AS outgoing_transactions,
                 SUM(isFraud) AS fraud_transactions
             FROM (
-                SELECT
-                    'OUTGOING' AS direction,
-                    isFraud
+                SELECT 'OUTGOING' AS direction, isFraud
                 FROM transactions
                 WHERE nameOrig = ?
 
                 UNION ALL
 
-                SELECT
-                    'INCOMING' AS direction,
-                    isFraud
+                SELECT 'INCOMING' AS direction, isFraud
                 FROM transactions
                 WHERE nameDest = ?
             )
         """, (account_id, account_id)).fetchone()
 
-        total = stats["total_transactions"]
+        total = stats["total_transactions"] or 0
         incoming_count = stats["incoming_transactions"] or 0
         outgoing_count = stats["outgoing_transactions"] or 0
         fraud_count = stats["fraud_transactions"] or 0
 
-        # Fetch only the requested page
         rows = connection.execute("""
             SELECT *
             FROM (
                 SELECT
                     id,
-                    nameDest AS connected_account,
+                    nameOrig AS source,
+                    nameDest AS target,
                     'OUTGOING' AS direction,
                     amount,
                     step,
@@ -75,7 +71,8 @@ def get_account_network(
 
                 SELECT
                     id,
-                    nameOrig AS connected_account,
+                    nameOrig AS source,
+                    nameDest AS target,
                     'INCOMING' AS direction,
                     amount,
                     step,
@@ -88,17 +85,75 @@ def get_account_network(
             LIMIT ? OFFSET ?
         """, (account_id, account_id, limit, offset)).fetchall()
 
-        connections = [
-            {
-                "connected_account": row["connected_account"],
-                "direction": row["direction"],
-                "amount": float(row["amount"]),
-                "step": int(row["step"]),
-                "transaction_type": row["transaction_type"],
-                "is_fraud": bool(row["is_fraud"])
-            }
-            for row in rows
-        ]
+    # Construct a directed NetworkX graph from this page.
+    graph = nx.DiGraph()
+
+    graph.add_node(account_id, node_type="investigated")
+
+    connections = []
+
+    for row in rows:
+        source = row["source"]
+        target = row["target"]
+
+        amount = float(row["amount"])
+        is_fraud = bool(row["is_fraud"])
+
+        graph.add_node(source, node_type="connected")
+        graph.add_node(target, node_type="connected")
+
+        if account_id in (source, target):
+            graph.nodes[account_id]["node_type"] = "investigated"
+
+        # Aggregate repeated transactions between the same accounts.
+        if graph.has_edge(source, target):
+            edge = graph[source][target]
+            edge["amount"] += amount
+            edge["transaction_count"] += 1
+            edge["fraud_count"] += int(is_fraud)
+            edge["is_fraud"] = edge["fraud_count"] > 0
+        else:
+            graph.add_edge(
+                source,
+                target,
+                amount=amount,
+                transaction_count=1,
+                fraud_count=int(is_fraud),
+                is_fraud=is_fraud,
+                direction=row["direction"],
+                transaction_type=row["transaction_type"],
+            )
+
+        connections.append({
+            "connected_account": (
+                target if row["direction"] == "OUTGOING" else source
+            ),
+            "direction": row["direction"],
+            "amount": amount,
+            "step": int(row["step"]),
+            "transaction_type": row["transaction_type"],
+            "is_fraud": is_fraud,
+        })
+
+    graph_nodes = [
+        {
+            "id": node,
+            "type": attributes["node_type"],
+        }
+        for node, attributes in graph.nodes(data=True)
+    ]
+
+    graph_edges = [
+        {
+            "source": source,
+            "target": target,
+            "amount": attributes["amount"],
+            "direction": attributes["direction"],
+            "transaction_type": attributes["transaction_type"],
+            "is_fraud": attributes["is_fraud"],
+        }
+        for source, target, attributes in graph.edges(data=True)
+    ]
 
     return {
         "account_id": account_id,
@@ -110,5 +165,9 @@ def get_account_network(
         "limit": limit,
         "offset": offset,
         "returned_transactions": len(connections),
-        "connections": connections
+        "connections": connections,
+        "graph": {
+            "nodes": graph_nodes,
+            "edges": graph_edges,
+        },
     }

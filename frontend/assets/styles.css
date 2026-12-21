@@ -1,0 +1,78 @@
+﻿.stApp {
+    background: #0B1120;
+    color: #E2E8F0;
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+[data-testid="stSidebar"] {
+    background: #101A2B;
+    border-right: 1px solid #263449;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    max-width: 1500px;
+}
+
+h1, h2, h3 {
+    color: #F1F5F9;
+    letter-spacing: -0.5px;
+}
+
+p, label, span {
+    color: #CBD5E1;
+}
+
+div[data-testid="stMetric"] {
+    background: #151F32;
+    border: 1px solid #263449;
+    padding: 18px;
+    border-radius: 12px;
+}
+
+div[data-testid="stMetricLabel"] {
+    color: #94A3B8;
+}
+
+div[data-testid="stMetricValue"] {
+    color: #38BDF8;
+}
+
+.stButton > button {
+    background: #0284C7;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 0.55rem 1.2rem;
+    font-weight: 600;
+}
+
+.stButton > button:hover {
+    background: #0369A1;
+    color: white;
+    border: 1px solid #38BDF8;
+}
+
+[data-testid="stForm"] {
+    background: #151F32;
+    border: 1px solid #263449;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #263449;
+    border-radius: 10px;
+}
+
+hr {
+    border-color: #263449;
+}
+
+a {
+    color: #38BDF8 !important;
+}
