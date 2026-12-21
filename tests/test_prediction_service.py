@@ -169,3 +169,78 @@ def test_prediction_fails_if_fraud_class_is_missing(monkeypatch):
 
     with pytest.raises(ValueError, match="fraud class 1"):
         service.predict_transaction(VALID)
+
+
+class FixedProbabilityModel:
+    classes_ = np.array([1, 0])
+
+    def __init__(self, probabilities):
+        self.probabilities = probabilities
+
+    def predict_proba(self, data):
+        return self.probabilities
+
+
+def test_batch_preserves_input_row_number_columns():
+    frame = pd.DataFrame([
+        {**VALID, "row_number": "source-1", "prediction_row_number": "source-a"},
+        {**VALID, "row_number": "source-2", "prediction_row_number": "source-b"},
+    ])
+
+    result = service.predict_batch(frame)
+
+    assert result["row_number"].tolist() == ["source-1", "source-2"]
+    assert result["prediction_row_number"].tolist() == ["source-a", "source-b"]
+    assert result["prediction_row_number_2"].tolist() == [1, 2]
+
+
+def test_model_probability_output_must_be_two_dimensional(monkeypatch):
+    monkeypatch.setattr(service, "preprocessor", IdentityPreprocessor())
+    monkeypatch.setattr(service, "model", FixedProbabilityModel([0.7, 0.3]))
+
+    with pytest.raises(ValueError, match="2D array"):
+        service.predict_transaction(VALID)
+
+
+def test_model_probability_row_count_must_match_transactions(monkeypatch):
+    monkeypatch.setattr(service, "preprocessor", IdentityPreprocessor())
+    monkeypatch.setattr(
+        service, "model", FixedProbabilityModel(np.array([[0.7, 0.3]]))
+    )
+
+    with pytest.raises(ValueError, match="row count.*transaction count"):
+        service.predict_batch(pd.DataFrame([VALID, VALID]))
+
+
+def test_model_probability_column_count_must_match_model_classes(monkeypatch):
+    monkeypatch.setattr(service, "preprocessor", IdentityPreprocessor())
+    monkeypatch.setattr(
+        service, "model", FixedProbabilityModel(np.array([[0.7]]))
+    )
+
+    with pytest.raises(ValueError, match="class-column count.*model classes"):
+        service.predict_transaction(VALID)
+
+
+@pytest.mark.parametrize(
+    "probabilities",
+    [
+        [[np.nan, 0.3]],
+        [[np.inf, 0.3]],
+        [[-np.inf, 0.3]],
+        [[-0.01, 1.01]],
+        [["invalid", 0.3]],
+    ],
+)
+def test_model_probabilities_must_be_finite_numeric_and_in_range(
+    monkeypatch, probabilities
+):
+    monkeypatch.setattr(service, "preprocessor", IdentityPreprocessor())
+    monkeypatch.setattr(
+        service,
+        "model",
+        FixedProbabilityModel(np.asarray(probabilities, dtype=object)),
+    )
+
+    with pytest.raises(ValueError, match="Model"):
+        service.predict_transaction(VALID)

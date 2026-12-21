@@ -86,8 +86,27 @@ def _predict_fraud_probabilities(model_input: pd.DataFrame) -> np.ndarray:
 
     processed_data = preprocessor.transform(model_input[FEATURES])
     probabilities = np.asarray(model.predict_proba(processed_data))
-    if probabilities.ndim != 2 or probabilities.shape[1] != len(classes):
-        raise ValueError("Model probability output does not match its class labels.")
+    if probabilities.ndim != 2:
+        raise ValueError("Model predict_proba must return a 2D array.")
+    if probabilities.shape[0] != len(model_input):
+        raise ValueError(
+            "Model probability output row count does not match transaction count."
+        )
+    if probabilities.shape[1] != len(classes):
+        raise ValueError(
+            "Model probability output class-column count does not match model classes."
+        )
+
+    try:
+        probabilities = probabilities.astype(np.float64, copy=False)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("Model probability output must contain numeric values.") from exc
+
+    if not np.isfinite(probabilities).all():
+        raise ValueError("Model probability output must contain only finite values.")
+    if ((probabilities < 0) | (probabilities > 1)).any():
+        raise ValueError("Model probabilities must be within [0, 1].")
+
     return probabilities[:, fraud_class_indices[0]]
 
 
@@ -114,7 +133,14 @@ def predict_batch(transactions: pd.DataFrame) -> pd.DataFrame:
     data = _validate_and_normalize(transactions)
     probabilities = _predict_fraud_probabilities(data)
 
-    data.insert(0, "row_number", range(1, len(data) + 1))
+    row_number_column = "row_number"
+    if row_number_column in data.columns:
+        row_number_column = "prediction_row_number"
+        suffix = 2
+        while row_number_column in data.columns:
+            row_number_column = f"prediction_row_number_{suffix}"
+            suffix += 1
+    data.insert(0, row_number_column, range(1, len(data) + 1))
     data["fraud_probability"] = probabilities
     data["prediction"] = [
         _result(float(probability))["prediction"] for probability in probabilities
