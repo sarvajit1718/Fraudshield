@@ -75,6 +75,8 @@ def scan_csv(uploaded_file) -> dict:
         },
         timeout=SCAN_TIMEOUT,
     )
+def scan_anomalies(uploaded_file) -> dict:
+    return scan_csv(uploaded_file)
 
 
 def explain_transaction(transaction: dict) -> dict:

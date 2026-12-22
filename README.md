@@ -482,9 +482,11 @@ http://127.0.0.1:8000
 |---|---|---|
 | GET | `/` | API welcome message |
 | GET | `/health` | Health check |
+| GET | `/ready` | Artifact and database readiness check |
 | POST | `/predict` | Predict transaction fraud |
 | POST | `/explain` | Explain prediction using SHAP |
 | POST | `/anomaly` | Detect unusual transaction behaviour |
+| POST | `/scan` | Upload and predict a transaction CSV |
 | GET | `/network/{account_id}` | Retrieve account transaction connections |
 
 ### 9.1 Fraud prediction
@@ -805,7 +807,7 @@ Before production deployment:
 - Secure model and database files.
 - Pin and regularly review dependency versions.
 
-The current CORS configuration permits all origins for development convenience. It must be restricted before public exposure.
+The backend now restricts CORS to origins configured by the `CORS_ORIGINS` environment variable. The default allows only local Streamlit origins (`http://127.0.0.1:8501` and `http://localhost:8501`). Set the variable explicitly for deployed frontend origins.
 
 ### Operational considerations
 
@@ -832,11 +834,10 @@ The model artifacts use Python serialization through Joblib. Load only trusted a
 
 Potential extensions include:
 
-- Automated historical feature calculation for anomaly detection.
+- Authentication and role-based access control.
 - Integration of network-based risk signals into transaction investigation.
 - Model monitoring and drift detection.
 - Automated retraining and model versioning.
-- Authentication and role-based access control.
 - Persistent audit logs.
 - Automated unit, integration and API tests.
 - Containerisation using Docker.
@@ -857,7 +858,7 @@ Potential extensions include:
 | Transaction network analysis | Completed |
 | FastAPI backend | Implemented |
 | Core API validation | Tested |
-| Streamlit frontend integration | Pending |
+| Streamlit frontend integration | Completed |
 | Production deployment | Pending |
 
 ---

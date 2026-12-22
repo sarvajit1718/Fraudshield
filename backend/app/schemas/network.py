@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class NetworkTransaction(BaseModel):
@@ -19,9 +19,12 @@ class GraphEdge(BaseModel):
     source: str
     target: str
     amount: float
+    transaction_count: int = 1
+    fraud_count: int = 0
     direction: str
     transaction_type: str
     is_fraud: bool
+    transaction_types: list[str] = Field(default_factory=list)
 
 
 class NetworkGraph(BaseModel):
@@ -41,6 +44,19 @@ class NetworkResponse(BaseModel):
     limit: int
     offset: int
     returned_transactions: int
+    next_offset: int | None = None
+    previous_offset: int | None = None
+    has_previous: bool = False
+    has_next: bool = False
+    graph_is_complete: bool = False
+    graph_representation: str = "partial paginated account network"
+    signal_context: dict[str, str] = Field(
+        default_factory=lambda: {
+            "ground_truth": "Dataset isFraud labels",
+            "random_forest": "Not included in network data",
+            "isolation_forest": "Not included in network data",
+        }
+    )
 
     connections: list[NetworkTransaction]
     graph: NetworkGraph

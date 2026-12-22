@@ -113,6 +113,14 @@ def build_database():
             CREATE INDEX IF NOT EXISTS idx_transactions_receiver
             ON transactions(nameDest)
         """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_transactions_sender_step
+            ON transactions(nameOrig, step, id)
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_transactions_receiver_step
+            ON transactions(nameDest, step, id)
+        """)
 
         connection.commit()
 

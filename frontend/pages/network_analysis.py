@@ -7,9 +7,12 @@ import streamlit as st
 
 from services.api_client import APIError, get_network
 
+# ---------------------------------------------------------
+# GRAPH GENERATION
+# ---------------------------------------------------------
 
 def create_network_figure(graph_data: dict) -> go.Figure:
-    graph = nx.DiGraph()
+    graph = nx.MultiDiGraph()
 
     for node in graph_data.get("nodes", []):
         graph.add_node(node["id"], node_type=node["type"])
@@ -21,37 +24,46 @@ def create_network_figure(graph_data: dict) -> go.Figure:
         return go.Figure()
 
     count = len(graph.nodes)
-    investigated = [
-        n for n, d in graph.nodes(data=True)
-        if d.get("node_type") == "investigated"
+
+    investigated_nodes = [
+        node
+        for node, attributes in graph.nodes(data=True)
+        if attributes.get("node_type") == "investigated"
     ]
 
     if count == 1:
         positions = {next(iter(graph.nodes)): (0, 0)}
-    elif len(investigated) == 1:
-        hub = investigated[0]
-        connected = [n for n in graph.nodes if n != hub]
-        positions = {hub: (0, 0)}
 
+    elif len(investigated_nodes) == 1:
+        hub = investigated_nodes[0]
+        connected = [node for node in graph.nodes if node != hub]
+
+        positions = {hub: (0, 0)}
         radius = max(3.5, 0.45 * math.sqrt(len(connected)))
-        for i, node in enumerate(connected):
-            angle = 2 * math.pi * i / len(connected)
+
+        for index, node in enumerate(connected):
+            angle = 2 * math.pi * index / len(connected)
             positions[node] = (
                 radius * math.cos(angle),
                 radius * math.sin(angle),
             )
+
     else:
         positions = nx.spring_layout(
-            graph, seed=42, k=2.0 / math.sqrt(count),
-            iterations=150, scale=3
+            graph,
+            seed=42,
+            k=2.0 / math.sqrt(count),
+            iterations=150,
+            scale=3,
         )
 
     amounts = [
-        max(float(d.get("amount", 0)), 0)
-        for _, _, d in graph.edges(data=True)
+        max(float(data.get("amount", 0)), 0)
+        for _, _, data in graph.edges(data=True)
     ]
-    min_log = min((math.log1p(a) for a in amounts), default=0)
-    max_log = max((math.log1p(a) for a in amounts), default=1)
+
+    min_log = min((math.log1p(amount) for amount in amounts), default=0)
+    max_log = max((math.log1p(amount) for amount in amounts), default=1)
     log_range = max(max_log - min_log, 1e-9)
 
     edge_traces = []
@@ -62,56 +74,76 @@ def create_network_figure(graph_data: dict) -> go.Figure:
         x1, y1 = positions[target]
 
         amount = max(float(data.get("amount", 0)), 0)
-        fraud = bool(data.get("is_fraud", False))
-        color = "#ff4545" if fraud else "#299dff"
+        transaction_count = int(data.get("transaction_count", 1))
+        fraud_count = int(data.get("fraud_count", 0))
+
+        if fraud_count == 0:
+            color = "#299dff"
+        elif fraud_count >= transaction_count:
+            color = "#ff4545"
+        else:
+            color = "#f5b942"
 
         ratio = (math.log1p(amount) - min_log) / log_range
         width = 1.2 + ratio * 1.8
 
-        edge_traces.append(go.Scatter(
-            x=[x0, x1, None],
-            y=[y0, y1, None],
-            mode="lines",
-            line=dict(color=color, width=width),
-            hoverinfo="text",
-            text=(
-                f"{source} ? {target}<br>"
-                f"Amount: ?{amount:,.2f}<br>"
-                f"Type: {data.get('transaction_type', 'Unknown')}<br>"
-                f"Fraud-labelled: {'Yes' if fraud else 'No'}"
-            ),
-            showlegend=False,
-        ))
+        edge_traces.append(
+            go.Scatter(
+                x=[x0, x1, None],
+                y=[y0, y1, None],
+                mode="lines",
+                line=dict(color=color, width=width),
+                hoverinfo="text",
+                text=(
+                    f"{source} → {target}<br>"
+                    f"Amount: ₹{amount:,.2f}<br>"
+                    f"Type: {data.get('transaction_type', 'Unknown')}<br>"
+                    f"Transactions: {transaction_count}<br>"
+                    f"Fraud-labelled: {fraud_count}"
+                ),
+                showlegend=False,
+            )
+        )
 
-        annotations.append(dict(
-            x=x0 + 0.82 * (x1 - x0),
-            y=y0 + 0.82 * (y1 - y0),
-            ax=x0 + 0.68 * (x1 - x0),
-            ay=y0 + 0.68 * (y1 - y0),
-            xref="x", yref="y", axref="x", ayref="y",
-            text="",
-            showarrow=True,
-            arrowhead=2,
-            arrowsize=0.8,
-            arrowwidth=max(1, width * 0.65),
-            arrowcolor=color,
-        ))
+        annotations.append(
+            dict(
+                x=x0 + 0.82 * (x1 - x0),
+                y=y0 + 0.82 * (y1 - y0),
+                ax=x0 + 0.68 * (x1 - x0),
+                ay=y0 + 0.68 * (y1 - y0),
+                xref="x",
+                yref="y",
+                axref="x",
+                ayref="y",
+                text="",
+                showarrow=True,
+                arrowhead=2,
+                arrowsize=0.8,
+                arrowwidth=max(1, width * 0.65),
+                arrowcolor=color,
+            )
+        )
 
-    node_x, node_y, node_colors, node_sizes = [], [], [], []
-    node_labels, node_hover = [], []
+    node_x = []
+    node_y = []
+    node_colors = []
+    node_sizes = []
+    node_labels = []
+    node_hover = []
 
     for node, attributes in graph.nodes(data=True):
         x, y = positions[node]
-        investigated = attributes.get("node_type") == "investigated"
+        is_investigated = attributes.get("node_type") == "investigated"
 
         node_x.append(x)
         node_y.append(y)
-        node_colors.append("#f5b942" if investigated else "#299dff")
-        node_sizes.append(32 if investigated else 22)
-        node_labels.append(node if investigated else "")
+        node_colors.append("#f5b942" if is_investigated else "#299dff")
+        node_sizes.append(32 if is_investigated else 22)
+        node_labels.append(node if is_investigated else "")
+
         node_hover.append(
             f"Account: {node}<br>"
-            f"Role: {'Investigated account' if investigated else 'Connected account'}"
+            f"Role: {'Investigated account' if is_investigated else 'Connected account'}"
         )
 
     node_trace = go.Scatter(
@@ -120,7 +152,7 @@ def create_network_figure(graph_data: dict) -> go.Figure:
         mode="markers+text",
         text=node_labels,
         textposition="bottom center",
-        textfont=dict(size=11),
+        textfont=dict(size=11, color="#F1F5F9"),
         hovertext=node_hover,
         hoverinfo="text",
         marker=dict(
@@ -132,39 +164,70 @@ def create_network_figure(graph_data: dict) -> go.Figure:
     )
 
     fig = go.Figure(data=edge_traces + [node_trace])
+
     fig.update_layout(
-        title="Account Transaction Network",
+        title=dict(
+            text="Account Transaction Network",
+            font=dict(size=19, color="#F1F5F9"),
+            x=0.02,
+        ),
         template="plotly_dark",
-        height=700,
+        height=650,
         showlegend=False,
         hovermode="closest",
         annotations=annotations,
-        margin=dict(l=30, r=30, t=60, b=30),
-        xaxis=dict(visible=False, showgrid=False, zeroline=False),
+        margin=dict(l=30, r=30, t=65, b=30),
+        xaxis=dict(
+            visible=False,
+            showgrid=False,
+            zeroline=False,
+        ),
         yaxis=dict(
-            visible=False, showgrid=False, zeroline=False,
-            scaleanchor="x", scaleratio=1
+            visible=False,
+            showgrid=False,
+            zeroline=False,
+            scaleanchor="x",
+            scaleratio=1,
         ),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
     )
+
     return fig
 
-def render():
+# ---------------------------------------------------------
+# PAGE HEADER
+# ---------------------------------------------------------
+
+def render_header():
     st.title("Network Investigation")
 
+    st.caption(
+        "FINANCIAL INTELLIGENCE / ACCOUNT RELATIONSHIP ANALYSIS"
+    )
+
     st.markdown(
-        "### Account Relationship Analysis\n"
-        "Investigate incoming and outgoing account transactions "
-        "through an interactive relationship graph."
+        "Explore account connections, transaction flows and "
+        "fraud-labelled relationships through an interactive network."
     )
 
     st.divider()
 
+# ---------------------------------------------------------
+# SEARCH PANEL
+# ---------------------------------------------------------
+
+def render_search():
+    st.subheader("Investigate an Account")
+
+    st.caption(
+        "Enter an account identifier to retrieve its transaction network."
+    )
+
     with st.form("network_search_form"):
         account_id = st.text_input(
             "Account ID",
-            placeholder="Enter an account ID",
+            placeholder="e.g. C123456789",
         ).strip()
 
         col1, col2 = st.columns(2)
@@ -187,13 +250,16 @@ def render():
         submitted = st.form_submit_button(
             "Investigate Account",
             type="primary",
-            use_container_width=True,
+            width="stretch",
         )
 
     if submitted:
         if not account_id:
             st.warning("Please enter an account ID.")
             return
+
+        st.session_state.pop("network_result", None)
+        st.session_state.pop("network_account_id", None)
 
         with st.spinner("Building account relationship graph..."):
             try:
@@ -208,17 +274,19 @@ def render():
 
             except APIError as error:
                 st.error(str(error))
-                return
 
-    result = st.session_state.get("network_result")
+    return st.session_state.get("network_result")
 
-    if not result:
-        st.info("Enter an account ID to begin investigation.")
-        return
+# ---------------------------------------------------------
+# ACCOUNT SUMMARY
+# ---------------------------------------------------------
 
-    st.divider()
+def render_summary(result: dict):
+    st.subheader("Account Overview")
 
-    st.subheader(f"Account: {result['account_id']}")
+    st.markdown(
+        f"**Investigated account:** `{result['account_id']}`"
+    )
 
     metrics = st.columns(4)
 
@@ -226,61 +294,131 @@ def render():
         "Total Transactions",
         f"{result['total_transactions']:,}",
     )
+
     metrics[1].metric(
         "Incoming",
         f"{result['incoming_transactions']:,}",
     )
+
     metrics[2].metric(
         "Outgoing",
         f"{result['outgoing_transactions']:,}",
     )
+
     metrics[3].metric(
         "Fraud-labelled",
         f"{result['fraud_transactions']:,}",
     )
 
-    st.divider()
+# ---------------------------------------------------------
+# NETWORK GRAPH
+# ---------------------------------------------------------
 
+def render_graph(result: dict):
     st.subheader("Transaction Network")
 
     graph_data = result.get("graph", {})
 
-    if graph_data.get("nodes"):
-        figure = create_network_figure(graph_data)
-
-        st.plotly_chart(
-            figure,
-            use_container_width=True,
-            config={"displaylogo": False},
-        )
-
-        st.caption(
-            "Gold: investigated account | Blue: connected account | "
-            "Red edge: fraud-labelled transaction | "
-            "Blue edge: legitimate-labelled transaction."
-        )
-    else:
+    if not graph_data.get("nodes"):
         st.info("No graph connections available for this page.")
+        return
 
-    st.divider()
+    figure = create_network_figure(graph_data)
 
+    st.plotly_chart(
+        figure,
+        width="stretch",
+        config={
+            "displaylogo": False,
+            "scrollZoom": True,
+        },
+    )
+
+    # Graph legend
+    legend1, legend2, legend3 = st.columns(3)
+
+    with legend1:
+        st.markdown(
+            '<span style="color:#299dff;">●</span> '
+            'No fraud-labelled transactions',
+            unsafe_allow_html=True,
+        )
+
+    with legend2:
+        st.markdown(
+            '<span style="color:#f5b942;">●</span> '
+            'Mixed relationship',
+            unsafe_allow_html=True,
+        )
+
+    with legend3:
+        st.markdown(
+            '<span style="color:#ff4545;">●</span> '
+            'All transactions fraud-labelled',
+            unsafe_allow_html=True,
+        )
+
+    st.caption(
+        "Gold node: investigated account | "
+        "Blue node: connected account. "
+        "Hover over nodes and edges for transaction details."
+    )
+
+    st.caption(
+        f"Graph scope: {result.get('graph_representation', 'Partial paginated account network')}."
+    )
+
+# ---------------------------------------------------------
+# TRANSACTION DETAILS
+# ---------------------------------------------------------
+
+def render_connections(result: dict):
     st.subheader("Connected Transactions")
 
     connections = result.get("connections", [])
 
-    if connections:
-        st.dataframe(
-            connections,
-            use_container_width=True,
-            hide_index=True,
-        )
+    if not connections:
+        st.info("No connected transactions available.")
+        return
 
-    st.caption(
-        f"Showing {result['returned_transactions']} of "
-        f"{result['total_transactions']} transactions. "
-        f"Offset: {result['offset']}."
+    st.dataframe(
+        connections,
+        width="stretch",
+        hide_index=True,
     )
 
+    st.caption(
+        f"Showing {result['returned_transactions']:,} of "
+        f"{result['total_transactions']:,} transactions. "
+        f"Offset: {result['offset']:,}."
+    )
+
+# ---------------------------------------------------------
+# MAIN PAGE
+# ---------------------------------------------------------
+
+def render():
+    render_header()
+
+    result = render_search()
+
+    if not result:
+        st.info(
+            "Enter an account ID above to begin a network investigation."
+        )
+        return
+
+    st.divider()
+
+    render_summary(result)
+
+    st.divider()
+
+    render_graph(result)
+
+    st.divider()
+
+    render_connections(result)
 
 if __name__ == "__main__":
     render()

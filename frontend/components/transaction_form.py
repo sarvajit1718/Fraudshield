@@ -50,7 +50,7 @@ def render_transaction_form(key: str = "transaction"):
         submitted = st.form_submit_button(
             "Analyse Transaction",
             type="primary",
-            use_container_width=True,
+            width="stretch",
         )
 
     transaction = {

@@ -41,3 +41,7 @@ def render_anomaly_result(result: dict) -> None:
         st.metric("Threshold", f"{result.get('threshold', 0):.4f}")
 
     st.caption(f"Status: {result.get('status', 'Unknown')}")
+st.caption(
+    "This is a model prediction for investigation support, "
+    "not definitive proof of fraudulent activity."
+)

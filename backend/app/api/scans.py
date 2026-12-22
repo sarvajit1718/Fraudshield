@@ -1,16 +1,24 @@
 ﻿import csv
 import io
+import logging
 
 import pandas as pd
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from backend.app.services.prediction_service import predict_batch
+from backend.app.services.anomaly_service import (
+    detect_anomaly_batch,
+    generate_historical_anomaly_features,
+)
 
 
 router = APIRouter(tags=["Batch Scanning"])
 
 MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
 MAX_ROWS = 50_000
+MAX_COLUMNS = 100
+
+logger = logging.getLogger(__name__)
 
 
 @router.post("/scan")
@@ -56,6 +64,11 @@ async def scan_csv(file: UploadFile = File(...)):
                 status_code=400,
                 detail="CSV contains duplicate column names."
             )
+        if len(headers) > MAX_COLUMNS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"CSV exceeds the {MAX_COLUMNS}-column limit.",
+            )
 
         # Read one extra row to detect files exceeding the limit.
         transactions = pd.read_csv(
@@ -85,9 +98,10 @@ async def scan_csv(file: UploadFile = File(...)):
             detail="CSV format is invalid. Check the rows and delimiters."
         )
     except Exception as exc:
+        logger.warning("Could not process uploaded CSV", exc_info=True)
         raise HTTPException(
             status_code=400,
-            detail=f"Could not process CSV: {str(exc)}"
+            detail="Could not process CSV.",
         )
 
     if transactions.empty:
@@ -106,7 +120,8 @@ async def scan_csv(file: UploadFile = File(...)):
         results = predict_batch(transactions)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    except Exception:
+    except Exception as exc:
+        logger.exception("Batch fraud prediction failed")
         raise HTTPException(
             status_code=500,
             detail="Fraud prediction failed. Check the backend logs."
@@ -114,6 +129,26 @@ async def scan_csv(file: UploadFile = File(...)):
 
     fraud_count = int((results["prediction"] == "FRAUD").sum())
     total_count = len(results)
+
+    if "nameDest" in transactions.columns:
+        try:
+            anomaly_rows = generate_historical_anomaly_features(transactions)
+            anomaly_rows = detect_anomaly_batch(anomaly_rows)
+            anomaly_rows = anomaly_rows.sort_values(
+                "_inference_row_order",
+                kind="stable",
+            )
+            anomaly_fields = [
+                "anomaly_score",
+                "is_anomaly",
+                "anomaly_status",
+                "anomaly_signal_type",
+                "anomaly_threshold",
+            ]
+            for field in anomaly_fields:
+                results[field] = anomaly_rows[field].to_numpy()
+        except ValueError as exc:
+            logger.warning("Batch anomaly features could not be generated")
 
     # Convert missing CSV values to JSON-compatible nulls.
     records = (
