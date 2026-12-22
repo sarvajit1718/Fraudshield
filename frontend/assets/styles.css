@@ -1,0 +1,328 @@
+﻿
+/* ==========================================
+   FRAUDSHIELD — CYBERSHIELD DESIGN SYSTEM
+   ========================================== */
+
+:root {
+    --bg-main: #080F1D;
+    --bg-sidebar: #0D1728;
+    --bg-card: #111C2E;
+    --bg-card-hover: #17253A;
+
+    --border: #24344A;
+    --border-highlight: #31516A;
+
+    --text-primary: #F1F5F9;
+    --text-secondary: #A8B6C8;
+    --text-muted: #71839A;
+
+    --accent: #14B8A6;
+    --accent-bright: #2DD4BF;
+    --accent-soft: rgba(20, 184, 166, 0.12);
+
+    --danger: #EF4444;
+    --success: #22C55E;
+    --warning: #F59E0B;
+
+    --radius: 12px;
+}
+
+/* ---------- Main application ---------- */
+
+.stApp {
+    background: var(--bg-main);
+    color: var(--text-primary);
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+[data-testid="stAppViewContainer"] {
+    background: var(--bg-main);
+}
+
+.block-container {
+    max-width: 1550px;
+    padding-top: 2.2rem;
+    padding-bottom: 3rem;
+}
+
+/* ---------- Typography ---------- */
+
+h1, h2, h3, h4 {
+    color: var(--text-primary) !important;
+    letter-spacing: -0.5px;
+    font-weight: 650 !important;
+}
+
+h1 {
+    font-size: 2.1rem !important;
+}
+
+h2 {
+    font-size: 1.55rem !important;
+}
+
+h3 {
+    font-size: 1.15rem !important;
+}
+
+p, li, label {
+    color: var(--text-secondary);
+}
+
+small {
+    color: var(--text-muted);
+}
+
+/* ---------- Sidebar ---------- */
+
+[data-testid="stSidebar"] {
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+}
+
+[data-testid="stSidebar"] > div:first-child {
+    background: var(--bg-sidebar);
+}
+
+[data-testid="stSidebar"] h1 {
+    color: var(--accent-bright) !important;
+    font-size: 1.65rem !important;
+    letter-spacing: -0.8px;
+}
+
+[data-testid="stSidebar"] hr {
+    border-color: var(--border);
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    color: var(--text-secondary);
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+    color: var(--accent-bright);
+}
+
+/* ---------- Metrics ---------- */
+
+div[data-testid="stMetric"] {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 19px 20px;
+    transition: border-color 0.2s ease,
+                transform 0.2s ease;
+}
+
+div[data-testid="stMetric"]:hover {
+    border-color: var(--border-highlight);
+    transform: translateY(-2px);
+}
+
+div[data-testid="stMetricLabel"] {
+    color: var(--text-muted) !important;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+div[data-testid="stMetricValue"] {
+    color: var(--accent-bright) !important;
+    font-weight: 700;
+    font-size: 1.8rem;
+}
+
+div[data-testid="stMetricDelta"] {
+    font-size: 0.8rem;
+}
+
+/* ---------- Buttons ---------- */
+
+.stButton > button,
+.stFormSubmitButton > button {
+    background: var(--accent);
+    color: #041713 !important;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 0.55rem 1.2rem;
+    font-weight: 650;
+    transition: all 0.2s ease;
+}
+
+.stButton > button:hover,
+.stFormSubmitButton > button:hover {
+    background: var(--accent-bright);
+    border-color: var(--accent-bright);
+    color: #041713 !important;
+    box-shadow: 0 0 16px rgba(20, 184, 166, 0.18);
+}
+
+.stButton > button:focus,
+.stFormSubmitButton > button:focus {
+    box-shadow: 0 0 0 2px var(--bg-main),
+                0 0 0 4px var(--accent);
+}
+
+/* ---------- Forms and inputs ---------- */
+
+[data-testid="stForm"] {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+}
+
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] input,
+[data-testid="stTextArea"] textarea {
+    background: #0B1525;
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+    background: #0B1525;
+    border-color: var(--border);
+    border-radius: 8px;
+    color: var(--text-primary);
+}
+
+[data-testid="stFileUploader"] {
+    background: var(--bg-card);
+    border: 1px dashed var(--border-highlight);
+    border-radius: var(--radius);
+    padding: 12px;
+}
+
+/* ---------- Data tables ---------- */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+[data-testid="stTable"] {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+/* ---------- Containers and cards ---------- */
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    border-color: var(--border);
+    border-radius: var(--radius);
+}
+
+[data-testid="stExpander"] {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+/* ---------- Alerts ---------- */
+
+[data-testid="stAlert"] {
+    border-radius: 10px;
+    border: 1px solid var(--border);
+}
+
+/* ---------- Tabs ---------- */
+
+[data-testid="stTabs"] [role="tab"] {
+    color: var(--text-secondary);
+    font-weight: 550;
+}
+
+[data-testid="stTabs"] [aria-selected="true"] {
+    color: var(--accent-bright) !important;
+}
+
+/* ---------- Dividers ---------- */
+
+hr {
+    border-color: var(--border) !important;
+    opacity: 0.8;
+}
+
+/* ---------- Links ---------- */
+
+a {
+    color: var(--accent-bright) !important;
+}
+
+a:hover {
+    color: #5EEAD4 !important;
+}
+
+/* ---------- Scrollbar ---------- */
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-main);
+}
+
+::-webkit-scrollbar-thumb {
+    background: #30435B;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 768px) {
+    .block-container {
+        padding-top: 1rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    h1 {
+        font-size: 1.65rem !important;
+    }
+
+    div[data-testid="stMetric"] {
+        padding: 13px;
+    }
+}
+
+/* Fix invisible Streamlit buttons */
+.stButton button,
+.stFormSubmitButton button,
+[data-testid="stFormSubmitButton"] button {
+    background: #14B8A6 !important;
+    color: #06121F !important;
+    border: 1px solid #2DD4BF !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+    opacity: 1 !important;
+}
+
+.stButton button p,
+.stFormSubmitButton button p,
+[data-testid="stFormSubmitButton"] button p {
+    color: #06121F !important;
+}
+
+.stButton button:hover,
+.stFormSubmitButton button:hover {
+    background: #2DD4BF !important;
+    color: #06121F !important;
+}
+
+.stButton button:disabled,
+.stFormSubmitButton button:disabled {
+    opacity: 0.55 !important;
+    cursor: not-allowed !important;
+}

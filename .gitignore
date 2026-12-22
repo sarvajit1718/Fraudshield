@@ -26,3 +26,11 @@ env/
 .idea/
 .DS_Store
 Thumbs.db
+# Local datasets and databases
+data/*.csv
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Python cache directories
+**/__pycache__/

@@ -6,12 +6,7 @@ import pandas as pd
 # Project paths
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-CSV_PATH = (
-    PROJECT_ROOT
-    / "data"
-    / "processed"
-    / "transactions_with_engineered_features.csv"
-)
+CSV_PATH = PROJECT_ROOT / "data" / "paysim.csv"
 
 DB_PATH = (
     PROJECT_ROOT
@@ -118,6 +113,14 @@ def build_database():
             CREATE INDEX IF NOT EXISTS idx_transactions_receiver
             ON transactions(nameDest)
         """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_transactions_sender_step
+            ON transactions(nameOrig, step, id)
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_transactions_receiver_step
+            ON transactions(nameDest, step, id)
+        """)
 
         connection.commit()
 
@@ -135,3 +138,4 @@ def build_database():
 
 if __name__ == "__main__":
     build_database()
+
