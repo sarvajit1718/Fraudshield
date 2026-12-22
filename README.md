@@ -1,874 +1,782 @@
 # FraudShield
-### AI-Based Financial Fraud Detection Using Machine Learning and Explainable AI
+### AI-Powered Financial Fraud Detection & Investigation System
 
-<p align="center">
-  <strong>An intelligent transaction-monitoring system combining supervised learning, anomaly detection, explainable AI, and transaction network analysis.</strong>
-</p>
+FraudShield is an intelligent financial transaction monitoring and investigation platform designed to identify potentially fraudulent transactions, detect unusual behaviour, explain machine learning predictions, and investigate relationships between financial accounts.
+
+The platform combines machine learning, explainable AI, anomaly detection, and transaction network analysis in one unified application.
+
+Rather than simply classifying a transaction as fraudulent or legitimate, FraudShield provides additional analytical information to help users understand suspicious activity.
 
 ---
 
 ## Table of Contents
 
-1. [Project Overview](#1-project-overview)
-2. [Objectives](#2-project-objectives)
-3. [System Architecture](#3-system-architecture)
-4. [Technology Stack](#4-technology-stack)
-5. [Repository Structure](#5-repository-structure)
-6. [Machine Learning Pipeline](#6-machine-learning-pipeline)
-7. [Installation and Setup](#7-installation-and-setup)
-8. [Running FraudShield](#8-running-fraudshield)
-9. [API Documentation](#9-api-documentation)
-10. [Transaction Network Database](#10-transaction-network-database)
-11. [Frontend Integration](#11-frontend-integration)
-12. [Software Engineering Practices](#12-software-engineering-practices)
-13. [Limitations and Security Considerations](#13-limitations-and-security-considerations)
-14. [Troubleshooting](#14-troubleshooting)
-15. [Future Improvements](#15-future-improvements)
+1. [Project Overview](#project-overview)
+2. [Key Features](#key-features)
+3. [System Architecture](#system-architecture)
+4. [How FraudShield Works](#how-fraudshield-works)
+5. [Application Navigation](#application-navigation)
+6. [Technology Stack](#technology-stack)
+7. [Project Structure](#project-structure)
+8. [Machine Learning Architecture](#machine-learning-architecture)
+9. [Backend Architecture](#backend-architecture)
+10. [Database and Network Intelligence](#database-and-network-intelligence)
+11. [Installation and Setup](#installation-and-setup)
+12. [Running the Application](#running-the-application)
+13. [API Overview](#api-overview)
+14. [Testing](#testing)
+15. [Configuration](#configuration)
+16. [Limitations](#limitations)
+17. [Future Improvements](#future-improvements)
 
 ---
 
-## 1. Project Overview
+## Project Overview
 
-FraudShield is an AI-based financial fraud detection system designed to identify potentially fraudulent financial transactions using machine learning techniques.
+Financial fraud is a major challenge for modern digital payment systems. Large transaction volumes, evolving fraud patterns, and complex account relationships make manual investigation difficult.
 
-Traditional rule-based fraud detection systems rely on predefined conditions. FraudShield explores a data-driven approach by learning transaction patterns and combining multiple analytical techniques.
+FraudShield addresses this problem through multiple analytical components:
 
-The system consists of four major analytical capabilities:
+- **Fraud Prediction:** Uses a Random Forest classifier to estimate the probability of a transaction being fraudulent.
+- **Explainable AI:** Uses SHAP to explain which transaction features contributed to a prediction.
+- **Anomaly Detection:** Uses Isolation Forest to identify unusual transaction behaviour.
+- **Network Investigation:** Examines relationships between accounts using transaction history and graph-based analysis.
+- **Batch Scanning:** Processes multiple transactions from CSV files.
+- **Centralized Dashboard:** Brings fraud monitoring and investigation features together in one interface.
 
-- **Supervised fraud detection:** A Random Forest classifier predicts the probability that a transaction is fraudulent.
-- **Explainable AI:** SHAP explains which transaction features contributed to a prediction.
-- **Anomaly detection:** Isolation Forest identifies unusual transaction patterns.
-- **Transaction network analysis:** NetworkX-based analysis explores relationships between sender and receiver accounts.
+### Project Objective
 
-A FastAPI backend exposes these capabilities through REST APIs. A Streamlit frontend can consume these APIs to provide an interactive user interface.
-
-### Core design principle
-
-Each analytical component has a distinct responsibility. The supervised classifier is the primary fraud prediction mechanism, while anomaly detection and network analysis provide supplementary investigative information.
+To build an integrated financial fraud detection and investigation system that combines predictive modelling with explainability and relationship analysis.
 
 ---
 
-## 2. Project Objectives
+## Key Features
 
-- Analyse financial transaction patterns using a large synthetic transaction dataset.
-- Develop and evaluate machine learning models for fraud classification.
-- Address severe class imbalance in financial fraud data.
-- Engineer transaction-level and historical behavioural features.
-- Explain model predictions using SHAP.
-- Investigate unusual transaction behaviour using Isolation Forest.
-- Explore relationships between financial accounts using graph analysis.
-- Expose analytical functionality through modular REST APIs.
-- Separate the frontend from the backend to support independent development.
+| Feature | Description |
+|---|---|
+| Fraud Prediction | Predicts the likelihood of transaction fraud |
+| SHAP Explainability | Explains individual model predictions |
+| Anomaly Detection | Identifies unusual transaction patterns |
+| Batch Scanning | Analyses transactions from CSV files |
+| Network Investigation | Explores relationships between accounts |
+| Fraud Dashboard | Provides a centralized monitoring interface |
+| API Integration | Connects the frontend with the backend |
+| Historical Analysis | Uses transaction history for investigation |
 
 ---
 
-## 3. System Architecture
+## System Architecture
 
-FraudShield follows a modular, layered architecture. The API layer handles incoming requests, service modules contain the application logic, and persisted model artifacts provide the trained intelligence.
+FraudShield follows a modular architecture with separate frontend, backend, machine learning, and data layers.
 
-### 3.1 High-level architecture
+### High-Level Architecture
 
 ```mermaid
 flowchart TB
-    U["User"] --> FE["Streamlit Frontend"]
-    FE --> API["FastAPI REST API"]
+    USER["User / Fraud Analyst"]
 
-    API --> PS["Prediction Service"]
-    API --> ES["Explanation Service"]
-    API --> AS["Anomaly Detection Service"]
-    API --> NS["Network Analysis Service"]
+    subgraph FRONTEND["Presentation Layer"]
+        UI["Streamlit Application"]
+        DASH["Command Center"]
+        FD["Fraud Detection"]
+        BS["Batch Scanning"]
+        EX["Explainability"]
+        AD["Anomaly Detection"]
+        NI["Network Investigation"]
+    end
 
-    PS --> RF["Random Forest Model"]
-    ES --> SHAP["SHAP Explainer"]
+    subgraph BACKEND["Backend Layer"]
+        API["FastAPI"]
+        PRED["Prediction Service"]
+        SHAP["Explanation Service"]
+        ANOM["Anomaly Service"]
+        NET["Network Service"]
+    end
+
+    subgraph ML["Machine Learning Layer"]
+        RF["Random Forest Model"]
+        IF["Isolation Forest Model"]
+        SX["SHAP Explainer"]
+        PRE["Preprocessing Artifacts"]
+    end
+
+    subgraph DATA["Data Layer"]
+        DB[("SQLite Transaction Database")]
+        CSV["PaySim Dataset / CSV Input"]
+        ART["Saved Model Artifacts"]
+    end
+
+    USER --> UI
+    UI --> DASH
+    UI --> FD
+    UI --> BS
+    UI --> EX
+    UI --> AD
+    UI --> NI
+
+    DASH --> API
+    FD --> API
+    BS --> API
+    EX --> API
+    AD --> API
+    NI --> API
+
+    API --> PRED
+    API --> SHAP
+    API --> ANOM
+    API --> NET
+
+    PRED --> RF
+    PRED --> PRE
+    SHAP --> SX
     SHAP --> RF
+    ANOM --> IF
+    NET --> DB
 
-    AS --> IF["Isolation Forest Model"]
-    NS --> DB[("SQLite Transaction Database")]
-
-    RF --> MA["Saved Model Artifacts"]
-    IF --> MA
-
-    style API fill:#dbeafe,stroke:#2563eb,color:#111827
-    style FE fill:#dcfce7,stroke:#16a34a,color:#111827
-    style DB fill:#fef3c7,stroke:#d97706,color:#111827
+    CSV --> DB
+    CSV --> ART
+    ART --> RF
+    ART --> IF
 ```
 
-### 3.2 Architectural layers
+### Architecture Layers
 
-| Layer | Responsibility |
-|---|---|
-| Presentation | Streamlit interface and user interaction |
-| API | HTTP endpoints, request validation and response formatting |
-| Service | Prediction, explanation, anomaly detection and network operations |
-| Model | Trained Random Forest and Isolation Forest artifacts |
-| Data | SQLite transaction database and model metadata |
+**1. Presentation Layer**
 
-### 3.3 Request lifecycle
+The Streamlit frontend provides the interface through which users submit transactions, upload files, view predictions, and investigate suspicious accounts.
 
-```mermaid
-sequenceDiagram
-    actor User
-    participant UI as Streamlit
-    participant API as FastAPI
-    participant Schema as Pydantic Schema
-    participant Service as Backend Service
-    participant Model as ML Model / Database
+**2. Backend Layer**
 
-    User->>UI: Submit transaction or account ID
-    UI->>API: Send HTTP request
-    API->>Schema: Validate input
-    Schema-->>API: Validated request
-    API->>Service: Invoke relevant service
-    Service->>Model: Run inference or database query
-    Model-->>Service: Return analytical result
-    Service-->>API: Structured result
-    API-->>UI: JSON response
-    UI-->>User: Display result
-```
+FastAPI handles incoming requests, validates input, invokes the appropriate services, and returns structured responses.
 
-### 3.4 Design decisions
+**3. Machine Learning Layer**
 
-**Separation of concerns**
+Contains the trained fraud classification model, anomaly detection model, preprocessing components, and SHAP explainability functionality.
 
-Each service handles a specific analytical responsibility. API routes do not directly implement model inference or database queries.
+**4. Data Layer**
 
-**Single responsibility**
-
-Prediction, explainability, anomaly detection and network analysis are maintained in separate modules.
-
-**Model artifact persistence**
-
-Models and preprocessing objects are trained offline and saved. The backend loads the artifacts when the application starts rather than retraining models for each request.
-
-**Input validation**
-
-Pydantic schemas validate incoming requests before they reach the service layer.
-
-**Pagination**
-
-Network queries support `limit` and `offset` to avoid returning an entire account transaction history in one response.
+Stores transaction information and provides the historical data required for network investigation and analytical operations.
 
 ---
 
-## 4. Technology Stack
+## How FraudShield Works
 
-| Category | Technologies |
+The system follows a straightforward processing workflow.
+
+```mermaid
+flowchart TD
+    A["Transaction Input"] --> B{"Input Type"}
+    B -->|"Single Transaction"| C["Transaction Validation"]
+    B -->|"CSV Upload"| D["CSV Validation"]
+    C --> E["Feature Preparation"]
+    D --> E
+    E --> F["Random Forest Prediction"]
+    F --> G["Fraud Probability"]
+    G --> H["Decision Threshold"]
+    H --> I["Fraud / Legitimate Result"]
+    I --> J["SHAP Explanation"]
+    E --> K["Anomaly Detection"]
+    E --> L["Historical Network Analysis"]
+    J --> M["Investigation Dashboard"]
+    K --> M
+    L --> M
+    I --> M
+```
+
+### Processing Explanation
+
+1. The user enters transaction information or uploads a CSV file.
+2. The backend validates the incoming data.
+3. The transaction features are prepared in the required order.
+4. The Random Forest model generates a fraud probability.
+5. The probability is compared against the configured decision threshold.
+6. SHAP can be used to explain the model's prediction.
+7. Anomaly detection provides an additional signal about unusual behaviour.
+8. Network investigation provides account relationship information.
+9. Results are displayed in the Streamlit application.
+
+The fraud classifier, anomaly detector, and network analysis are separate analytical components. Their outputs should not be interpreted as interchangeable predictions.
+
+---
+
+## Application Navigation
+
+FraudShield contains six main application modules.
+
+### 1. Command Center
+
+The central dashboard provides an overview of the fraud detection application.
+
+It brings important monitoring information and navigation to the different investigation modules.
+
+### 2. Fraud Detection
+
+Allows users to submit individual financial transactions.
+
+The prediction service processes the input and returns the model's classification and probability.
+
+### 3. Batch Scanning
+
+Allows users to upload CSV files containing multiple financial transactions.
+
+The system validates the uploaded file, processes the transactions, and presents the resulting predictions and analytical information.
+
+### 4. Explainability
+
+Uses SHAP (SHapley Additive exPlanations) to help explain individual machine learning predictions.
+
+The feature contribution information helps users understand which transaction attributes influenced the model output.
+
+### 5. Anomaly Detection
+
+Uses Isolation Forest and additional transaction behaviour features to identify unusual activity.
+
+An anomaly indicates unusual behaviour, not necessarily confirmed fraud.
+
+### 6. Network Investigation
+
+Examines relationships between accounts through transaction history.
+
+The network analysis component aggregates relationships and provides information about connected accounts and fraud-labelled transactions.
+
+---
+
+## Technology Stack
+
+| Component | Technology |
 |---|---|
-| Language | Python |
-| Machine Learning | Scikit-learn |
-| Data Processing | Pandas, NumPy |
-| Explainable AI | SHAP |
-| Graph Analysis | NetworkX, PyVis |
-| Backend | FastAPI |
+| Programming Language | Python |
+| Frontend | Streamlit |
+| Backend API | FastAPI |
 | API Server | Uvicorn |
+| Primary ML Model | Random Forest |
+| Anomaly Detection | Isolation Forest |
+| Explainable AI | SHAP |
+| Data Processing | Pandas, NumPy |
+| Machine Learning | Scikit-learn |
+| Network Analysis | NetworkX |
 | Database | SQLite |
-| Model Persistence | Joblib |
-| Experimentation | Jupyter Notebook |
-| Frontend | Streamlit (separate frontend implementation) |
+| Testing | Pytest |
 | Version Control | Git and GitHub |
 
 ---
 
-## 5. Repository Structure
+## Project Structure
+
+The repository is organized into separate directories to keep the application modular and maintainable.
 
 ```text
-FraudShield/
+Fraudshield/
 │
 ├── backend/
+│   │
 │   ├── app/
-│   │   ├── __init__.py
-│   │   ├── main.py
-│   │   │
 │   │   ├── api/
-│   │   │   └── __init__.py
+│   │   │   └── scans.py
 │   │   │
 │   │   ├── schemas/
-│   │   │   ├── __init__.py
-│   │   │   ├── transaction.py
 │   │   │   ├── anomaly.py
 │   │   │   └── network.py
 │   │   │
-│   │   └── services/
-│   │       ├── __init__.py
-│   │       ├── prediction_service.py
-│   │       ├── explanation_service.py
-│   │       ├── anomaly_service.py
-│   │       └── network_service.py
+│   │   ├── services/
+│   │   │   ├── anomaly_service.py
+│   │   │   ├── explanation_service.py
+│   │   │   └── network_service.py
+│   │   │
+│   │   └── main.py
 │   │
 │   ├── build_network_db.py
-│   ├── verify_artifacts.py
+│   ├── migrate_network_db.py
 │   └── requirements.txt
 │
-├── data/
-│   ├── raw/
-│   └── processed/
-│       ├── transactions_with_engineered_features.csv
-│       └── transactions.db
+├── frontend/
+│   │
+│   ├── assets/
+│   │   └── styles.css
+│   │
+│   ├── components/
+│   │   ├── result_cards.py
+│   │   ├── sidebar.py
+│   │   └── transaction_form.py
+│   │
+│   ├── pages/
+│   │   ├── dashboard.py
+│   │   ├── fraud_detection.py
+│   │   ├── batch_scanning.py
+│   │   ├── explainability.py
+│   │   ├── anomaly_detection.py
+│   │   └── network_analysis.py
+│   │
+│   ├── services/
+│   │   └── api_client.py
+│   │
+│   └── app.py
 │
 ├── models/
-│   ├── random_forest_model.pkl
-│   ├── preprocessor.pkl
-│   ├── model_metadata.json
-│   ├── isolation_forest_model.pkl
-│   ├── isolation_forest_scaler.pkl
-│   └── isolation_forest_metadata.json
+│   └── Trained model artifacts
+│
+├── config/
+│   └── Configuration files
 │
 ├── notebooks/
-│   ├── 01_dataset_inspection.ipynb
-│   ├── 02_temporal_analysis.ipynb
-│   ├── 03_preprocessing_and_model_training.ipynb
-│   ├── 04_engineered_features_and_model_comparison.ipynb
-│   ├── 05_isolation_forest_anomaly_detection.ipynb
-│   └── 06_transaction_network_analysis.ipynb
+│   └── Model development and experimentation
 │
 ├── reports/
-│   ├── fraud_transaction_network.png
-│   ├── transaction_network.html
-│   └── network_analysis_summary.csv
+│   └── Evaluation and analysis reports
 │
+├── tests/
+│   └── Automated test files
+│
+├── .env.example
 ├── .gitignore
-└── README.md
+├── README.md
+└── requirements.txt
 ```
 
-**Note:** The CSV datasets and SQLite database are intentionally excluded from Git because of their size. They must be generated or obtained locally before using the network-analysis endpoint.
+*Note: The structure above highlights the main application components. Model artifacts, configuration files, and experimental files may have additional files inside their respective directories.*
+
+### Directory Explanation
+
+| Directory / File | Responsibility |
+|---|---|
+| `backend/app/api/` | API endpoints and request handling |
+| `backend/app/schemas/` | Data validation and response schemas |
+| `backend/app/services/` | Business logic and analytical services |
+| `backend/app/main.py` | FastAPI application entry point |
+| `backend/build_network_db.py` | Builds the network transaction database |
+| `backend/migrate_network_db.py` | Updates the network database schema |
+| `frontend/app.py` | Streamlit application entry point |
+| `frontend/pages/` | Individual application pages |
+| `frontend/components/` | Reusable frontend components |
+| `frontend/services/` | Frontend API communication |
+| `frontend/assets/` | Styling and visual assets |
+| `models/` | Trained model artifacts |
+| `notebooks/` | Development and experimentation |
+| `reports/` | Model evaluation and project reports |
+| `tests/` | Automated tests |
 
 ---
 
-## 6. Machine Learning Pipeline
+## Machine Learning Architecture
 
-### 6.1 Dataset
+FraudShield uses supervised learning for fraud prediction and unsupervised learning for additional anomaly detection.
 
-FraudShield uses the PaySim synthetic financial transaction dataset.
+### 1. Fraud Prediction — Random Forest
 
-Dataset characteristics:
+The primary prediction component uses a Random Forest classifier.
 
-| Property | Value |
-|---|---:|
-| Total transactions | 6,362,620 |
-| Fraudulent transactions | 8,213 |
-| Legitimate transactions | 6,354,407 |
-| Original features | 11 |
-| Fraud prevalence | Approximately 0.129% |
+The model processes five transaction features:
 
-The dataset contains transaction types, amounts, account balances, sender and receiver identifiers, and fraud labels.
+| Feature | Description |
+|---|---|
+| `step` | Time step of the transaction |
+| `type` | Transaction type |
+| `amount` | Transaction amount |
+| `oldbalanceOrg` | Origin account balance before transaction |
+| `oldbalanceDest` | Destination account balance before transaction |
 
-### 6.2 Data preprocessing
+The model produces class probabilities, and the fraud probability is compared with a configured decision threshold.
 
-The supervised model uses the following input features:
+The configured threshold is approximately:
 
-- `step`
-- `type`
-- `amount`
-- `oldbalanceOrg`
-- `oldbalanceDest`
+```text
+0.8973080733152606
+```
 
-Preprocessing includes:
+The threshold is used to convert model probabilities into a final classification.
 
-- StandardScaler for numerical features.
-- OneHotEncoder for transaction type.
-- ColumnTransformer to apply transformations consistently.
-- Class-weight handling to address class imbalance.
+### 2. Explainable AI — SHAP
 
-The target label and post-transaction balance fields are excluded from model input to avoid target leakage.
+SHAP helps interpret the output of the Random Forest model.
 
-### 6.3 Primary model: Random Forest
+It calculates feature contributions that explain how individual input features influence a prediction.
 
-Random Forest is the primary supervised fraud classification model.
+The explanation component helps answer questions such as:
 
-The model produces a fraud probability, which is compared against a threshold selected using validation data.
+- Which features influenced the prediction?
+- Did the transaction amount contribute to the result?
+- Did account balance changes influence the prediction?
+- Which features pushed the prediction towards or away from fraud?
 
-The prediction logic is:
+SHAP contributions are explanations of the model output, not independent fraud probabilities.
 
-\[
-Prediction =
-\begin{cases}
-FRAUD, & P(fraud) \geq threshold \\
-LEGITIMATE, & P(fraud) < threshold
-\end{cases}
-\]
+### 3. Anomaly Detection — Isolation Forest
 
-The selected validation threshold is approximately `0.897308`.
+Isolation Forest identifies observations that differ from the expected data distribution.
 
-**Important:** The threshold is not automatically 0.5. It was selected through validation-based threshold tuning.
+FraudShield uses transaction behaviour features to provide an additional anomaly signal.
 
-### 6.4 Model evaluation
+The anomaly detector is supplementary to the main fraud classifier.
 
-The baseline Random Forest achieved the following results on the held-out synthetic test split:
+An anomaly flag does not automatically mean that a transaction is fraudulent.
 
-| Metric | Result |
-|---|---:|
-| Average Precision | 0.8669 |
-| ROC-AUC | 0.9980 |
-| Precision | 0.9529 |
-| Recall | 0.6912 |
-| F1-score | 0.8012 |
+### Machine Learning Workflow
 
-These metrics describe performance on the selected synthetic test data. They should not be interpreted as guaranteed performance on real financial transactions.
-
-### 6.5 Feature engineering
-
-Additional behavioural features were explored:
-
-- `mad_score`
-- `amount_mad_flag`
-- `receiver_in_degree`
-
-Historical features were calculated using information from previous simulation steps.
-
-Feature engineering was evaluated against the baseline model. The original five-feature Random Forest performed better on the validation and test comparisons, so the engineered features were not added to the primary supervised model.
-
-### 6.6 Explainable AI
-
-SHAP (SHapley Additive exPlanations) is used to interpret the Random Forest predictions.
-
-The explanation service:
-
-1. Receives a transaction.
-2. Applies the saved preprocessing pipeline.
-3. Calculates SHAP values.
-4. Associates values with transformed feature names.
-5. Sorts contributions by absolute magnitude.
-6. Returns the contributions through the API.
-
-Positive contributions push the model output towards the fraud class; negative contributions push it away.
-
-SHAP contributions are not percentage-point changes in fraud probability.
-
-### 6.7 Anomaly detection
-
-Isolation Forest is implemented as an experimental anomaly detection component.
-
-It uses:
-
-- Transaction amount
-- Sender balance
-- Receiver balance
-- Simulation step
-- Engineered behavioural features
-
-The anomaly detector provides a supplementary signal. It is not the primary fraud classifier and should not be treated as a reliable standalone fraud decision system.
-
-### 6.8 Transaction network analysis
-
-Network analysis explores relationships between accounts.
-
-- Accounts are represented as graph nodes.
-- Transactions are represented as directed edges.
-- Sender and receiver relationships are examined.
-- Degree and connected-component statistics are calculated.
-- PyVis provides interactive network visualisation.
-
-Graph relationships and high-degree accounts are investigative signals, not proof of fraudulent activity.
+```mermaid
+flowchart TD
+    A["PaySim Dataset"] --> B["Data Preprocessing"]
+    B --> C["Feature Engineering"]
+    C --> D["Training and Evaluation"]
+    D --> E["Random Forest"]
+    D --> F["Isolation Forest"]
+    E --> G["Saved Prediction Artifact"]
+    F --> H["Saved Anomaly Artifact"]
+    G --> I["Inference Services"]
+    H --> I
+    I --> J["Prediction and Anomaly Results"]
+```
 
 ---
 
-## 7. Installation and Setup
+## Backend Architecture
 
-### 7.1 Prerequisites
+The backend is built using FastAPI and follows a service-oriented structure.
 
-Install:
+The API layer handles requests, while the service layer contains the main application logic.
 
-- Python 3.11
-- Git
-- Conda or Python virtual environment
-- pip
+```mermaid
+flowchart TD
+    A["HTTP Request"] --> B["FastAPI Application"]
+    B --> C["Request Validation"]
+    C --> D{"Requested Operation"}
+    D --> E["Prediction Service"]
+    D --> F["Explanation Service"]
+    D --> G["Anomaly Service"]
+    D --> H["Network Service"]
+    E --> I["Prediction Response"]
+    F --> J["Explanation Response"]
+    G --> K["Anomaly Response"]
+    H --> L["Network Response"]
+    I --> M["HTTP Response"]
+    J --> M
+    K --> M
+    L --> M
+```
 
-### 7.2 Clone the repository
+### Backend Responsibilities
+
+**API Layer**
+
+- Receives HTTP requests.
+- Validates incoming data.
+- Calls the appropriate service.
+- Returns structured responses.
+
+**Schema Layer**
+
+- Defines request and response structures.
+- Validates data types and constraints.
+- Helps maintain consistent API contracts.
+
+**Service Layer**
+
+- Handles prediction and analytical operations.
+- Communicates with model artifacts and the database.
+- Separates business logic from HTTP request handling.
+
+---
+
+## Database and Network Intelligence
+
+The network investigation module uses historical transaction information stored in SQLite.
+
+Accounts are represented as nodes, while transactions between accounts form relationships.
+
+### Network Representation
+
+```mermaid
+flowchart LR
+    A["Account A"] -->|"Transaction"| B["Account B"]
+    B -->|"Transaction"| C["Account C"]
+    A -->|"Transaction"| D["Account D"]
+    D -->|"Transaction"| C
+```
+
+### Network Investigation Process
+
+1. A user submits an account identifier.
+2. The backend retrieves related transaction records.
+3. The network service aggregates account relationships.
+4. The graph is constructed using account and transaction information.
+5. The application displays connected accounts and relationship details.
+
+### Relationship Colour Semantics
+
+| Colour | Meaning |
+|---|---|
+| Blue | No fraud-labelled transactions in the relationship |
+| Amber | Mixed relationship containing fraud-labelled and non-fraud-labelled transactions |
+| Red | All transactions in the relationship are fraud-labelled |
+
+Graph completeness depends on the transaction records retrieved and the selected pagination parameters.
+
+A displayed graph should not automatically be interpreted as a complete financial network.
+
+---
+
+## Installation and Setup
+
+### Prerequisites
+
+Install the following before starting:
+
+- Python 3.10 or a compatible version supported by the project dependencies.
+- Conda or Python virtual environments.
+- Git.
+- A code editor such as Visual Studio Code.
+
+### Step 1: Clone the Repository
 
 ```bash
 git clone https://github.com/sarvajit1718/Fraudshield.git
 cd Fraudshield
 ```
 
-### 7.3 Create an environment
+### Step 2: Create the Environment
 
 Using Conda:
 
 ```bash
-conda create -n fraudshield python=3.11 -y
+conda create -n fraudshield python=3.10 -y
 conda activate fraudshield
 ```
 
-Alternatively, using Python:
+### Step 3: Install Backend Dependencies
 
 ```bash
-python -m venv .venv
-```
-
-Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-### 7.4 Install backend dependencies
-
-```bash
-python -m pip install --upgrade pip
 pip install -r backend/requirements.txt
 ```
 
-### 7.5 Verify model artifacts
+### Step 4: Install Frontend Dependencies
 
-Run:
+Check the frontend requirements and install any dependencies not already included in the backend environment.
+
+For Streamlit, if required:
 
 ```bash
-python backend/verify_artifacts.py
+pip install streamlit
 ```
 
-The verification script checks the presence and loadability of the Random Forest model, preprocessing object and metadata.
+### Step 5: Configure Environment Variables
 
-The Isolation Forest artifacts are also required for the anomaly endpoint.
+Copy the example environment configuration:
+
+**Windows PowerShell:**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Review the configuration before running the application.
+
+Example:
+
+```env
+CORS_ORIGINS=http://127.0.0.1:8501,http://localhost:8501
+BACKEND_URL=http://127.0.0.1:8000
+```
+
+Do not commit local secrets or private environment files.
+
+### Step 6: Verify Model Artifacts
+
+Ensure the trained model and required preprocessing artifacts are available in the locations expected by the backend.
+
+The application requires its model artifacts to be present for prediction and anomaly functionality.
 
 ---
 
-## 8. Running FraudShield
+## Running the Application
 
-### 8.1 Start the backend
+FraudShield has two main processes:
 
-From the project root:
+1. FastAPI backend.
+2. Streamlit frontend.
+
+Run them in separate terminals.
+
+### Terminal 1 — Start the Backend
+
+Activate your environment and execute:
 
 ```bash
-python -m uvicorn backend.app.main:app --reload
+uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Expected local address:
+Backend URL:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-### 8.2 Check application health
-
-Open:
-
-```text
-http://127.0.0.1:8000/health
-```
-
-Expected response:
-
-```json
-{
-  "status": "healthy"
-}
-```
-
-### 8.3 Open interactive API documentation
-
-FastAPI automatically generates Swagger UI.
-
-Open:
+API documentation:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-Use Swagger UI to inspect endpoints, submit requests and view JSON responses.
+### Terminal 2 — Start the Frontend
+
+```bash
+streamlit run frontend/app.py
+```
+
+Frontend URL:
+
+```text
+http://localhost:8501
+```
+
+### Application Startup Flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant F as Streamlit
+    participant A as FastAPI
+    participant S as Backend Services
+    participant D as Database / Models
+
+    U->>F: Open FraudShield
+    F->>A: Check backend availability
+    A->>S: Process API request
+    S->>D: Access model or transaction data
+    D-->>S: Return required information
+    S-->>A: Return analytical result
+    A-->>F: JSON response
+    F-->>U: Display result
+```
 
 ---
 
-## 9. API Documentation
+## API Overview
 
-Base URL for local development:
+The FastAPI backend exposes endpoints for application health and analytical operations.
 
-```text
-http://127.0.0.1:8000
-```
-
-### Endpoint summary
-
-| Method | Endpoint | Description |
+| Endpoint | Method | Purpose |
 |---|---|---|
-| GET | `/` | API welcome message |
-| GET | `/health` | Health check |
-| GET | `/ready` | Artifact and database readiness check |
-| POST | `/predict` | Predict transaction fraud |
-| POST | `/explain` | Explain prediction using SHAP |
-| POST | `/anomaly` | Detect unusual transaction behaviour |
-| POST | `/scan` | Upload and predict a transaction CSV |
-| GET | `/network/{account_id}` | Retrieve account transaction connections |
+| `/health` | GET | Basic backend health check |
+| `/ready` | GET | Model and database readiness |
+| `/predict` | POST | Transaction fraud prediction |
+| `/explain` | POST | Prediction explanation |
+| `/anomaly` | POST | Anomaly detection |
+| `/network` | GET | Account network investigation |
+| `/scan` | POST | CSV batch scanning |
 
-### 9.1 Fraud prediction
+The exact request and response schemas are defined in the backend API and schema modules.
 
-**Endpoint**
+### Example Health Check
 
-```http
-POST /predict
+```bash
+curl http://127.0.0.1:8000/health
 ```
 
-**Request**
+### Interactive API Documentation
 
-```json
-{
-  "step": 500,
-  "type": "TRANSFER",
-  "amount": 150000,
-  "oldbalanceOrg": 200000,
-  "oldbalanceDest": 50000
-}
+FastAPI provides an interactive documentation interface:
+
+```text
+http://127.0.0.1:8000/docs
 ```
 
-**Example response**
-
-```json
-{
-  "fraud_probability": 0.02066864766444024,
-  "prediction": "LEGITIMATE",
-  "threshold": 0.8973080733152606
-}
-```
-
-The response contains:
-
-- `fraud_probability`: predicted probability of the fraud class.
-- `prediction`: threshold-based classification.
-- `threshold`: decision threshold loaded from model metadata.
-
-### 9.2 SHAP explanation
-
-**Endpoint**
-
-```http
-POST /explain
-```
-
-**Request**
-
-Uses the same transaction input schema as `/predict`.
-
-**Example response structure**
-
-```json
-{
-  "explanation": [
-    {
-      "feature": "num__oldbalanceDest",
-      "contribution": -0.3318997
-    },
-    {
-      "feature": "num__amount",
-      "contribution": -0.0892541
-    }
-  ]
-}
-```
-
-The complete response contains contributions for the transformed model features, sorted by absolute contribution.
-
-### 9.3 Anomaly detection
-
-**Endpoint**
-
-```http
-POST /anomaly
-```
-
-**Request**
-
-```json
-{
-  "step": 500,
-  "amount": 150000,
-  "oldbalanceOrg": 200000,
-  "oldbalanceDest": 50000,
-  "mad_score": 1.5,
-  "amount_mad_flag": 0,
-  "receiver_in_degree": 5
-}
-```
-
-**Example response**
-
-```json
-{
-  "anomaly_score": -0.2255303145695831,
-  "threshold": 0.08916033146246971,
-  "is_anomaly": false,
-  "status": "NORMAL"
-}
-```
-
-The anomaly endpoint expects the engineered features as inputs. In a production workflow, these should be calculated from appropriate transaction history rather than manually entered by users.
-
-### 9.4 Account network lookup
-
-**Endpoint**
-
-```http
-GET /network/{account_id}
-```
-
-**Query parameters**
-
-| Parameter | Default | Constraint | Purpose |
-|---|---:|---|---|
-| `limit` | 50 | 1–200 | Maximum records returned |
-| `offset` | 0 | 0 or greater | Pagination starting position |
-
-**Example**
-
-```http
-GET /network/C803116137?limit=10&offset=0
-```
-
-The response includes:
-
-- Total transactions.
-- Incoming and outgoing transaction counts.
-- Fraudulent and legitimate transaction counts.
-- Pagination metadata.
-- Connected accounts and transaction details.
-
-**Error handling**
-
-An unknown account returns HTTP `404`:
-
-```json
-{
-  "detail": "No transactions found for this account"
-}
-```
-
-Invalid query parameters or request bodies are validated by FastAPI and return HTTP `422`.
+Use this interface to inspect available endpoints and test requests.
 
 ---
 
-## 10. Transaction Network Database
+## Testing
 
-The SQLite database is generated locally from the engineered transaction CSV.
+FraudShield includes automated tests for its main analytical services and API integration.
 
-### Required source file
+The tests cover areas such as:
 
-```text
-data/processed/transactions_with_engineered_features.csv
-```
+- Fraud prediction behaviour.
+- SHAP explanation handling.
+- Anomaly detection.
+- Network relationship analysis.
+- API request validation.
+- Error handling and integration behaviour.
 
-Generate this file using the feature-engineering workflow in Notebook 04.
-
-### Build the database
+### Run Tests
 
 From the project root:
 
 ```bash
-python backend/build_network_db.py
+pytest -v
 ```
 
-This script:
-
-1. Reads the engineered CSV in chunks.
-2. Imports the required transaction columns.
-3. Creates the SQLite `transactions` table.
-4. Builds sender and receiver indexes.
-5. Stores the database at:
+### Previously Reported Test Results
 
 ```text
-data/processed/transactions.db
+108 passed
+4 warnings
 ```
 
-The network service uses this database for account lookups.
-
-**Important:** The database and processed CSV are excluded from Git. Each developer who needs the network endpoint must generate or obtain the required CSV and build the database locally.
-
-The prediction, explanation and anomaly endpoints do not depend on this SQLite database.
+These are the previously reported project test results; run the suite again after making changes to verify the current state.
 
 ---
 
-## 11. Frontend Integration
+## Configuration
 
-The frontend and backend are separate components.
+FraudShield supports configuration through environment variables.
 
-The Streamlit frontend communicates with FastAPI through HTTP requests.
-
-### Example Python integration
-
-```python
-import requests
-
-API_BASE_URL = "http://127.0.0.1:8000"
-
-transaction = {
-    "step": 500,
-    "type": "TRANSFER",
-    "amount": 150000,
-    "oldbalanceOrg": 200000,
-    "oldbalanceDest": 50000
-}
-
-response = requests.post(
-    f"{API_BASE_URL}/predict",
-    json=transaction,
-    timeout=30
-)
-
-response.raise_for_status()
-
-result = response.json()
-
-print(result)
-```
-
-### Integration guidelines
-
-- Keep the API base URL in configuration rather than hardcoding it throughout the frontend.
-- Send JSON request bodies using the exact field names defined by the backend schemas.
-- Handle HTTP `404`, `422` and `5xx` responses.
-- Display fraud probability separately from the final classification.
-- Do not interpret a legitimate prediction as a guarantee that a transaction is safe.
-- Display anomaly detection as a supplementary signal.
-- Use pagination for account network results.
-
-### Remote development
-
-`127.0.0.1` refers to the computer making the request. It will not connect your friend's laptop to your backend.
-
-For collaboration across different locations, deploy the backend to a reachable host or use a secure temporary development tunnel. Configure the frontend with that host's API URL.
-
-Do not expose the development server publicly without restricting CORS and implementing appropriate access controls.
-
----
-
-## 12. Software Engineering Practices
-
-FraudShield is organised around maintainability, modularity and reproducibility.
-
-### 12.1 Separation of concerns
-
-The application separates:
-
-- HTTP routing and application configuration.
-- Request and response schemas.
-- Business and analytical services.
-- Model artifacts.
-- Data preparation and experimentation.
-
-This reduces coupling and makes individual components easier to test and maintain.
-
-### 12.2 Reproducibility
-
-- Persist trained models and preprocessing objects.
-- Store decision thresholds and feature metadata.
-- Keep experimentation notebooks separate from runtime services.
-- Maintain consistent feature ordering between training and inference.
-
-### 12.3 Data management
-
-Large datasets and generated databases are excluded from version control.
-
-The `.gitignore` file prevents large local data files and environment secrets from being committed.
-
-### 12.4 Input validation
-
-Pydantic schemas enforce constraints on transaction fields, including non-negative amounts and balances, valid transaction types and positive simulation steps.
-
-### 12.5 API design
-
-The backend uses HTTP methods according to operation type, JSON request and response bodies, meaningful status codes, and pagination for network results.
-
-### 12.6 Suggested development workflow
-
-1. Create a separate Git branch for a new feature.
-2. Make changes within the relevant module.
-3. Test the affected service and endpoint.
-4. Review the changes before committing.
-5. Use descriptive commit messages.
-6. Merge tested changes into the main branch.
+| Variable | Purpose |
+|---|---|
+| `BACKEND_URL` | Backend URL used by the frontend |
+| `CORS_ORIGINS` | Allowed frontend origins |
 
 Example:
 
-```bash
-git checkout -b feature/frontend-integration
+```env
+BACKEND_URL=http://127.0.0.1:8000
+CORS_ORIGINS=http://127.0.0.1:8501,http://localhost:8501
 ```
 
 ---
 
-## 13. Limitations and Security Considerations
+## Limitations
 
-### Model limitations
+FraudShield is an academic and demonstration-oriented fraud detection project.
 
-- PaySim is a synthetic dataset and does not represent every real-world banking environment.
-- Severe class imbalance affects model evaluation and threshold selection.
-- Model performance can change when transaction distributions change.
-- Isolation Forest showed weak standalone fraud-detection performance in validation.
-- Network connections indicate relationships, not confirmed criminal behaviour.
+The following limitations should be considered:
 
-### API security
-
-The current backend is intended for development and demonstration.
-
-Before production deployment:
-
-- Restrict CORS to trusted frontend origins.
-- Add authentication and authorization.
-- Use HTTPS.
-- Validate and limit incoming requests.
-- Add rate limiting and monitoring.
-- Avoid exposing sensitive account identifiers and transaction data in logs.
-- Secure model and database files.
-- Pin and regularly review dependency versions.
-
-The backend now restricts CORS to origins configured by the `CORS_ORIGINS` environment variable. The default allows only local Streamlit origins (`http://127.0.0.1:8501` and `http://localhost:8501`). Set the variable explicitly for deployed frontend origins.
-
-### Operational considerations
-
-The model artifacts use Python serialization through Joblib. Load only trusted artifacts, and maintain compatible Python and library versions between training and inference.
+- The model is trained using the PaySim synthetic financial transaction dataset.
+- Model performance on synthetic data does not guarantee equivalent performance on real financial transactions.
+- Anomaly detection identifies unusual behaviour, not confirmed fraud.
+- Network investigation depends on available transaction history and graph completeness.
+- The system is not a replacement for human financial investigation.
+- Authentication, authorization, and production-grade deployment capabilities are not currently established as complete features.
 
 ---
 
-## 14. Troubleshooting
+## Future Improvements
 
-| Problem | Possible cause | Resolution |
-|---|---|---|
-| Model file not found | Missing model artifact | Verify the `models/` directory |
-| Database not found | SQLite database not generated | Run `backend/build_network_db.py` |
-| Module import error | Wrong working directory | Run Uvicorn from the project root |
-| Missing Python package | Dependencies not installed | Install `backend/requirements.txt` |
-| HTTP 422 | Invalid request fields or values | Check the endpoint schema |
-| HTTP 404 on network lookup | Account does not exist | Verify the account ID |
-| Frontend cannot connect | Incorrect API URL or network access | Check backend host and port |
-| Model loading error | Incompatible dependency versions | Restore compatible training/runtime versions |
+Potential improvements include:
 
----
-
-## 15. Future Improvements
-
-Potential extensions include:
-
-- Authentication and role-based access control.
-- Integration of network-based risk signals into transaction investigation.
-- Model monitoring and drift detection.
-- Automated retraining and model versioning.
-- Persistent audit logs.
-- Automated unit, integration and API tests.
-- Containerisation using Docker.
-- Cloud deployment and CI/CD automation.
-- Real-time transaction streaming.
+- More advanced fraud detection models.
+- Improved model evaluation and threshold analysis.
+- Enhanced historical transaction intelligence.
+- Investigation case management.
+- Analyst notes and investigation history.
+- More advanced network visualizations.
+- Model monitoring and drift analysis.
+- Improved deployment and reproducibility.
 
 ---
 
-## Project Status
+## Project Information
 
-| Component | Status |
-|---|---|
-| Dataset inspection and analysis | Completed |
-| Supervised model training | Completed |
-| Feature engineering experiments | Completed |
-| Isolation Forest experiment | Completed |
-| SHAP explainability | Completed |
-| Transaction network analysis | Completed |
-| FastAPI backend | Implemented |
-| Core API validation | Tested |
-| Streamlit frontend integration | Completed |
-| Production deployment | Pending |
+**Project:** FraudShield
 
----
+**Category:** Artificial Intelligence / Machine Learning / Financial Fraud Detection
 
-## Authors and Contributions
+**Frontend:** Streamlit
 
-FraudShield is an academic software project focused on machine learning-based financial fraud detection and explainability.
+**Backend:** FastAPI
 
-Contributors: Add the project team's names and individual contributions here.
+**Primary Model:** Random Forest
 
----
+**Anomaly Detection:** Isolation Forest
 
-**FraudShield — Making financial transaction analysis more intelligent, interpretable, and accessible.**
+**Explainability:** SHAP
+
+**Database:** SQLite
